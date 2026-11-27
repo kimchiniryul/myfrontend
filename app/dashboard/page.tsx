@@ -18,9 +18,11 @@ import {
 
 interface CommentItem {
   id: number;
-  content?: string;
   comment?: string;
+  content?: string;
   body?: string;
+  postId?: number;
+  post_id?: number;
   userId?: number;
   user_id?: number;
   user?: { id?: number; username?: string };
@@ -48,15 +50,18 @@ export default function DashboardPage() {
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
+  // POST state (Create Post)
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  // PUT state (Edit Post)
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editContent, setEditContent] = useState("");
   const [updatingPost, setUpdatingPost] = useState(false);
 
+  // Comment POST & PUT states
   const [commentInputs, setCommentInputs] = useState<Record<number, string>>({});
   const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
   const [editCommentText, setEditCommentText] = useState("");
@@ -66,14 +71,35 @@ export default function DashboardPage() {
     setTimeout(() => setSuccessMsg(""), 3000);
   };
 
+  // 1. GET — Fetch all posts & comments and merge them by post_id
   const fetchPosts = async () => {
     try {
       setLoadingPosts(true);
-      const data = await apiClient<PostItem[]>(CONFIG.ENDPOINTS.POSTS, {
-        method: "GET",
-        requiresAuth: true,
-      });
-      setPosts(Array.isArray(data) ? data : []);
+      const [postsData, commentsData] = await Promise.all([
+        apiClient<PostItem[]>(CONFIG.ENDPOINTS.POSTS, {
+          method: "GET",
+          requiresAuth: true,
+        }),
+        apiClient<CommentItem[]>(CONFIG.ENDPOINTS.COMMENTS, {
+          method: "GET",
+          requiresAuth: true,
+        }).catch(() => []),
+      ]);
+
+      const safePosts = Array.isArray(postsData) ? postsData : [];
+      const safeComments = Array.isArray(commentsData) ? commentsData : [];
+
+      const mergedPosts = safePosts.map((post) => ({
+        ...post,
+        comments:
+          post.comments && post.comments.length > 0
+            ? post.comments
+            : safeComments.filter(
+                (c) => Number(c.post_id ?? c.postId) === Number(post.id)
+              ),
+      }));
+
+      setPosts(mergedPosts);
     } catch (err: any) {
       setError(err.message || "Could not load posts.");
     } finally {
@@ -130,12 +156,14 @@ export default function DashboardPage() {
     }
   };
 
+  // Start editing a post
   const startEditPost = (post: PostItem) => {
     setEditingPostId(post.id);
     setEditTitle(post.title || "");
     setEditContent(post.content || post.body || "");
   };
 
+  // 3. PUT — Update an existing post
   const handleUpdatePost = async (postId: number) => {
     if (!editContent.trim()) return;
     setUpdatingPost(true);
@@ -160,6 +188,7 @@ export default function DashboardPage() {
     }
   };
 
+  // 4. DELETE — Delete a post
   const handleDeletePost = async (postId: number) => {
     setError("");
     try {
@@ -174,6 +203,7 @@ export default function DashboardPage() {
     }
   };
 
+  // POST — Add a comment (uses `comment` field matching backend MySQL column)
   const handleAddComment = async (postId: number) => {
     const text = commentInputs[postId]?.trim();
     if (!text) return;
@@ -188,6 +218,7 @@ export default function DashboardPage() {
         body: JSON.stringify({
           postId,
           post_id: postId,
+          comment: text,
           content: text,
           ...(userId ? { userId, user_id: userId } : {}),
         }),
@@ -200,6 +231,7 @@ export default function DashboardPage() {
     }
   };
 
+  // PUT — Update a comment
   const handleUpdateComment = async (commentId: number) => {
     if (!editCommentText.trim()) return;
     setError("");
@@ -209,6 +241,7 @@ export default function DashboardPage() {
         method: "PUT",
         requiresAuth: true,
         body: JSON.stringify({
+          comment: editCommentText.trim(),
           content: editCommentText.trim(),
         }),
       });
@@ -220,6 +253,7 @@ export default function DashboardPage() {
     }
   };
 
+  // DELETE — Delete a comment
   const handleDeleteComment = async (commentId: number) => {
     setError("");
     try {
@@ -239,12 +273,13 @@ export default function DashboardPage() {
       <div className="mx-auto max-w-3xl space-y-6">
         <header className="flex items-center justify-between border-b border-border pb-4">
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight">MellowBoard 🧁
+            <h1 className="text-3xl font-extrabold tracking-tight">
+              MellowBoard 🧁
             </h1>
             <p className="text-sm text-muted-foreground">
-            Your cozy corner for sweet notes &amp; warm chats ✨
+              Your cozy corner for sweet notes &amp; warm chats ✨
             </p>
-            </div>
+          </div>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
@@ -442,10 +477,10 @@ export default function DashboardPage() {
                               <>
                                 <div>
                                   <span className="font-bold">
-                                    @{c.user?.username || c.username || "user"}:{" "}
+                                    @{c.user?.username || c.username || "member"}:{" "}
                                   </span>
                                   <span>
-                                    {c.content || c.comment || c.body}
+                                    {c.comment || c.content || c.body}
                                   </span>
                                 </div>
                                 <div className="flex shrink-0 gap-1">
@@ -455,7 +490,7 @@ export default function DashboardPage() {
                                     onClick={() => {
                                       setEditingCommentId(c.id);
                                       setEditCommentText(
-                                        c.content || c.comment || c.body || ""
+                                        c.comment || c.content || c.body || ""
                                       );
                                     }}
                                   >
