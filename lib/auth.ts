@@ -10,10 +10,21 @@ export const getAccessToken = (): string | null => {
   return token;
 };
 
-export const setTokens = (
-  accessToken?: string,
-  refreshToken?: string
-): void => {
+export const getUserId = (): number | null => {
+  const token = getAccessToken();
+  if (!token) return null;
+
+  try {
+    const payloadBase64 = token.split(".")[1];
+    const decodedPayload = JSON.parse(atob(payloadBase64));
+    const userId = decodedPayload.sub ?? decodedPayload.id ?? decodedPayload.userId;
+    return userId ? Number(userId) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const setTokens = (accessToken?: string, refreshToken?: string): void => {
   if (typeof window === "undefined") return;
 
   if (accessToken && accessToken !== "undefined" && accessToken !== "null") {
@@ -27,17 +38,6 @@ export const setTokens = (
   } else {
     localStorage.removeItem(CONFIG.STORAGE_KEYS.REFRESH_TOKEN);
   }
-};
-
-export const saveAuthResponse = (data: Record<string, any>): boolean => {
-  const access = data?.accessToken || data?.access_token || data?.token;
-  const refresh = data?.refreshToken || data?.refresh_token;
-
-  if (access) {
-    setTokens(access, refresh);
-    return true;
-  }
-  return false;
 };
 
 export const clearTokens = (): void => {

@@ -1,21 +1,15 @@
 import { CONFIG } from "./config";
-import { getAccessToken } from "./auth";
+import { clearTokens, getAccessToken } from "./auth";
 
 interface FetchOptions extends RequestInit {
   requiresAuth?: boolean;
-  timeoutMs?: number;
 }
 
 export async function apiClient<T>(
   endpoint: string,
   options: FetchOptions = {}
 ): Promise<T> {
-  const {
-    requiresAuth = false,
-    timeoutMs = 25000,
-    headers,
-    ...restOptions
-  } = options;
+  const { requiresAuth = false, headers, ...restOptions } = options;
 
   const defaultHeaders: Record<string, string> = {
     "Content-Type": "application/json",
@@ -28,14 +22,12 @@ export async function apiClient<T>(
     }
   }
 
-  const baseUrl = (CONFIG.API_BASE_URL || "").replace(/\/$/, "");
-  const path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
-
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  const timeoutId = setTimeout(() => controller.abort(), 25000);
 
+  let response: Response;
   try {
-    const response = await fetch(`${baseUrl}${path}`, {
+    response = await fetch(`${CONFIG.API_BASE_URL}${endpoint}`, {
       headers: {
         ...defaultHeaders,
         ...headers,
@@ -43,31 +35,32 @@ export async function apiClient<T>(
       signal: controller.signal,
       ...restOptions,
     });
-
-    const text = await response.text();
-    let data: any = {};
-    try {
-      data = text ? JSON.parse(text) : {};
-    } catch {
-      data = { message: text || "Invalid response from server." };
-    }
-
-    if (!response.ok) {
-      const errorMessage = Array.isArray(data.message)
-        ? data.message.join(", ")
-        : data.message || `Request failed (${response.status})`;
-      throw new Error(errorMessage);
-    }
-
-    return data as T;
   } catch (err: any) {
     if (err.name === "AbortError") {
-      throw new Error(
-        "Server took too long to respond (25s). Render may still be waking up—try clicking again!"
-      );
+      throw new Error("Server is waking up (Render cold start). Please try again.");
     }
     throw err;
   } finally {
     clearTimeout(timeoutId);
   }
+
+  if (response.status === 401 && requiresAuth) {
+    clearTokens();
+    if (typeof window !== "undefined") {
+      window.location.href = CONFIG.ROUTES.LOGIN;
+    }
+    throw new Error("Session expired. Please log in again.");
+  }
+
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : {};
+
+  if (!response.ok) {
+    const errorMessage = Array.isArray(data.message)
+      ? data.message.join(", ")
+      : data.message || "An unexpected error occurred.";
+    throw new Error(errorMessage);
+  }
+
+  return data as T;
 }
