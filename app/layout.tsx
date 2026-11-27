@@ -21,7 +21,7 @@ export default function RootLayout({
               href="/"
               className="rounded-full bg-secondary px-3.5 py-1 text-sm font-bold text-foreground transition-transform hover:scale-105"
             >
-              🍯 OwyProject
+              🍯 MellowBoard
             </Link>
 
             <nav className="flex items-center gap-4 text-sm font-semibold">
@@ -44,7 +44,7 @@ export default function RootLayout({
         <div className="flex-1 flex flex-col">{children}</div>
 
         <footer className="border-t border-border bg-white py-4 text-center text-xs text-muted-foreground">
-          Made with 💛 &bull; OwyProject
+          Made with 💛 &bull; MellowBboard
         </footer>
       </body>
     </html>
