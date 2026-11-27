@@ -44,7 +44,7 @@ export default function RootLayout({
         <div className="flex-1 flex flex-col">{children}</div>
 
         <footer className="border-t border-border bg-white py-4 text-center text-xs text-muted-foreground">
-          Made with 💛 &bull; MellowBboard
+          Made with 💛 &bull; MellowBoard
         </footer>
       </body>
     </html>
