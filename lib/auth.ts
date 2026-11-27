@@ -10,7 +10,10 @@ export const getAccessToken = (): string | null => {
   return token;
 };
 
-export const setTokens = (accessToken?: string, refreshToken?: string): void => {
+export const setTokens = (
+  accessToken?: string,
+  refreshToken?: string
+): void => {
   if (typeof window === "undefined") return;
 
   if (accessToken && accessToken !== "undefined" && accessToken !== "null") {
@@ -24,6 +27,17 @@ export const setTokens = (accessToken?: string, refreshToken?: string): void => 
   } else {
     localStorage.removeItem(CONFIG.STORAGE_KEYS.REFRESH_TOKEN);
   }
+};
+
+export const saveAuthResponse = (data: Record<string, any>): boolean => {
+  const access = data?.accessToken || data?.access_token || data?.token;
+  const refresh = data?.refreshToken || data?.refresh_token;
+
+  if (access) {
+    setTokens(access, refresh);
+    return true;
+  }
+  return false;
 };
 
 export const clearTokens = (): void => {

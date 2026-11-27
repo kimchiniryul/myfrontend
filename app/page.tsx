@@ -7,7 +7,7 @@ export default function Home() {
     <div className="flex flex-1 flex-col items-center justify-center p-6">
       <main className="flex w-full max-w-2xl flex-col items-center gap-6 rounded-3xl border-2 border-border bg-card p-8 text-center shadow-sm sm:p-10">
         <span className="rounded-full border border-border bg-secondary px-3.5 py-1 text-xs font-bold text-secondary-foreground">
-          🌼 Welcome to OwyProject ✨
+          🌼 Welcome to MellowBoard ✨
         </span>
 
         <h1 className="text-3xl font-extrabold tracking-tight text-foreground">

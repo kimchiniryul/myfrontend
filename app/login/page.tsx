@@ -26,13 +26,11 @@ interface LoginResponse {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { isChecking } = useAuthGuard({ requireAuth: false });
+  useAuthGuard({ requireAuth: false });
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  if (isChecking) return null;
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,25 +46,25 @@ export default function LoginPage() {
       setTokens(data.accessToken, data.refreshToken);
       router.push(CONFIG.ROUTES.DASHBOARD);
     } catch (err: any) {
-      setError(err.message);
+      setError(err.message || "Login failed. Please check your credentials.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 bg-background">
-      <Card className="w-full max-w-md">
+    <div className="flex flex-1 items-center justify-center p-4">
+      <Card className="w-full max-w-md rounded-3xl border-2 border-border bg-card shadow-sm">
         <CardHeader>
-          <CardTitle className="text-2xl">Login</CardTitle>
+          <CardTitle className="text-2xl font-extrabold">Welcome Back 🍯</CardTitle>
           <CardDescription>
-            Enter your credentials to access your account.
+            Enter your credentials to access your cozy dashboard.
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleLogin}>
           <CardContent className="space-y-4">
             {error && (
-              <div className="p-3 text-sm text-red-500 bg-red-50 dark:bg-red-950/50 rounded-md border border-red-200 dark:border-red-900">
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600">
                 {error}
               </div>
             )}
@@ -75,6 +73,7 @@ export default function LoginPage() {
               <Input
                 id="username"
                 type="text"
+                placeholder="Enter your username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
@@ -85,19 +84,27 @@ export default function LoginPage() {
               <Input
                 id="password"
                 type="password"
+                placeholder="Enter your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
             </div>
           </CardContent>
-          <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Logging in..." : "Login"}
+          <CardFooter className="flex flex-col gap-4 pt-4">
+            <Button
+              type="submit"
+              className="w-full rounded-full font-bold"
+              disabled={loading}
+            >
+              {loading ? "Logging in..." : "Login ✨"}
             </Button>
-            <p className="text-sm text-center text-muted-foreground">
+            <p className="text-center text-sm text-muted-foreground">
               Don&apos;t have an account?{" "}
-              <Link href={CONFIG.ROUTES.REGISTER} className="text-primary underline">
+              <Link
+                href={CONFIG.ROUTES.REGISTER}
+                className="font-semibold text-primary underline"
+              >
                 Register
               </Link>
             </p>

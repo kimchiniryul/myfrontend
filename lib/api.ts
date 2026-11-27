@@ -3,13 +3,19 @@ import { getAccessToken } from "./auth";
 
 interface FetchOptions extends RequestInit {
   requiresAuth?: boolean;
+  timeoutMs?: number;
 }
 
 export async function apiClient<T>(
   endpoint: string,
   options: FetchOptions = {}
 ): Promise<T> {
-  const { requiresAuth = false, headers, ...restOptions } = options;
+  const {
+    requiresAuth = false,
+    timeoutMs = 25000,
+    headers,
+    ...restOptions
+  } = options;
 
   const defaultHeaders: Record<string, string> = {
     "Content-Type": "application/json",
@@ -22,21 +28,46 @@ export async function apiClient<T>(
     }
   }
 
-  const response = await fetch(`${CONFIG.API_BASE_URL}${endpoint}`, {
-    headers: {
-      ...defaultHeaders,
-      ...headers,
-    },
-    ...restOptions,
-  });
+  const baseUrl = (CONFIG.API_BASE_URL || "").replace(/\/$/, "");
+  const path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
 
-  const data = await response.json();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-  if (!response.ok) {
-    const errorMessage =
-      Array.isArray(data.message) ? data.message.join(", ") : data.message || "An unexpected error occurred.";
-    throw new Error(errorMessage);
+  try {
+    const response = await fetch(`${baseUrl}${path}`, {
+      headers: {
+        ...defaultHeaders,
+        ...headers,
+      },
+      signal: controller.signal,
+      ...restOptions,
+    });
+
+    const text = await response.text();
+    let data: any = {};
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      data = { message: text || "Invalid response from server." };
+    }
+
+    if (!response.ok) {
+      const errorMessage = Array.isArray(data.message)
+        ? data.message.join(", ")
+        : data.message || `Request failed (${response.status})`;
+      throw new Error(errorMessage);
+    }
+
+    return data as T;
+  } catch (err: any) {
+    if (err.name === "AbortError") {
+      throw new Error(
+        "Server took too long to respond (25s). Render may still be waking up—try clicking again!"
+      );
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  return data as T;
 }

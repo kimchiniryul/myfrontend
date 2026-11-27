@@ -3,8 +3,8 @@ import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "OwyProject 🍯",
-  description: "Cozy community & posts",
+  title: "MellowBoard",
+  description: "Share sweet moments & cozy chats on MellowBoard",
 };
 
 export default function RootLayout({
