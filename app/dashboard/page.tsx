@@ -48,18 +48,15 @@ export default function DashboardPage() {
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
-  // POST state (Create Post)
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // PUT state (Edit Post)
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editContent, setEditContent] = useState("");
   const [updatingPost, setUpdatingPost] = useState(false);
 
-  // Comment POST & PUT states
   const [commentInputs, setCommentInputs] = useState<Record<number, string>>({});
   const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
   const [editCommentText, setEditCommentText] = useState("");
@@ -69,7 +66,6 @@ export default function DashboardPage() {
     setTimeout(() => setSuccessMsg(""), 3000);
   };
 
-  // 1. GET — Fetch all posts & comments
   const fetchPosts = async () => {
     try {
       setLoadingPosts(true);
@@ -134,14 +130,12 @@ export default function DashboardPage() {
     }
   };
 
-  // Start editing a post
   const startEditPost = (post: PostItem) => {
     setEditingPostId(post.id);
     setEditTitle(post.title || "");
     setEditContent(post.content || post.body || "");
   };
 
-  // 3. PUT — Update an existing post
   const handleUpdatePost = async (postId: number) => {
     if (!editContent.trim()) return;
     setUpdatingPost(true);
@@ -166,7 +160,6 @@ export default function DashboardPage() {
     }
   };
 
-  // 4. DELETE — Delete a post
   const handleDeletePost = async (postId: number) => {
     setError("");
     try {
@@ -181,7 +174,6 @@ export default function DashboardPage() {
     }
   };
 
-  // POST — Add a comment
   const handleAddComment = async (postId: number) => {
     const text = commentInputs[postId]?.trim();
     if (!text) return;
@@ -208,7 +200,6 @@ export default function DashboardPage() {
     }
   };
 
-  // PUT — Update a comment
   const handleUpdateComment = async (commentId: number) => {
     if (!editCommentText.trim()) return;
     setError("");
@@ -229,7 +220,6 @@ export default function DashboardPage() {
     }
   };
 
-  // DELETE — Delete a comment
   const handleDeleteComment = async (commentId: number) => {
     setError("");
     try {
@@ -249,13 +239,12 @@ export default function DashboardPage() {
       <div className="mx-auto max-w-3xl space-y-6">
         <header className="flex items-center justify-between border-b border-border pb-4">
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight">
-              MellowBoard 🧁
+            <h1 className="text-3xl font-extrabold tracking-tight">MellowBoard 🧁
             </h1>
             <p className="text-sm text-muted-foreground">
-              Full CRUD Feed (GET • POST • PUT • DELETE)
+            Your cozy corner for sweet notes &amp; warm chats ✨
             </p>
-          </div>
+            </div>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
